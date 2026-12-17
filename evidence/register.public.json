@@ -1,0 +1,125 @@
+{
+  "format": "uv-ai-defense-evidence-register/1",
+  "view": "public",
+  "updated": "2026-12-15",
+  "scale": {
+    "proven": "machine-checked proof",
+    "tested": "automated tests (internal lab)",
+    "designed": "design and partial code",
+    "planned": "not built yet"
+  },
+  "items": [
+    {
+      "id": "BENCHMARK",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "United Valuta keeps a growing internal red-team benchmark of AI-enabled attacks. It runs in a lab and is not an external certification."
+    },
+    {
+      "id": "KYC-CAPTURE-GATE",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Identity checks are designed so that injected video, replays or virtual cameras send a case back or to a person; the gate itself never approves."
+    },
+    {
+      "id": "KYC-DEVICE-WIRING",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Device checks are being built into identity verification. They are tested in a lab, not yet on real phones or in the live app."
+    },
+    {
+      "id": "LIVENESS-PAD-ENGINE",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "A United Valuta-built live-capture check is in development. It is tested on synthetic data only and is not in use."
+    },
+    {
+      "id": "LIVENESS-CALIBRATION",
+      "status": "planned",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Calibration on real-world data is planned."
+    },
+    {
+      "id": "MAD",
+      "status": "designed",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Detection of morphed passport photos is in research. It is not in use."
+    },
+    {
+      "id": "UV-FACE-EMBEDDER",
+      "status": "designed",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "United Valuta is training its own face-matching model from scratch on its own synthetic data. It is research and not in use."
+    },
+    {
+      "id": "DEEPFAKE-LAYERS",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Defence against deepfakes is designed in layers so that one convincing fake is not enough. Not all layers are live."
+    },
+    {
+      "id": "UVA-INJECTION",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "The United Valuta assistant is designed to treat web and document text as information, and it cannot change your account without your confirmation. The assistant is not live yet."
+    },
+    {
+      "id": "AGENT-IDENTITY",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "AI agents get their own identity and limited mandates. They never make purchases for users, and outside agents are not allowed in the first phase."
+    },
+    {
+      "id": "PRIVILEGED-ACTIONS",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Internal high-risk actions are designed so that a fake video call or cloned voice can never authorise them."
+    },
+    {
+      "id": "PHISHING-IMPERSONATION",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "United Valuta never asks for your password, code, recovery phrase or passkey outside the app."
+    },
+    {
+      "id": "SYBIL-BOTS",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Automated abuse is limited with signals and budgets that are tested in a lab."
+    },
+    {
+      "id": "SUPPLY-CHAIN",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Changes are checked automatically for common supply-chain risks."
+    },
+    {
+      "id": "THREAT-INTEL",
+      "status": "tested",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "United Valuta follows public research on AI-enabled attacks and on cryptography continuously."
+    },
+    {
+      "id": "AI-CRYPTANALYST-POLICY",
+      "status": "designed",
+      "live": false,
+      "date": "2026-12-15",
+      "text": "Cryptography choices assume that attackers use AI too: different mathematics in hybrid, and fast switching if an algorithm weakens."
+    }
+  ]
+}

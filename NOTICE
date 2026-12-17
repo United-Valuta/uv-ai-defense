@@ -1,0 +1,8 @@
+United Valuta AI Defense (open core)
+Copyright 2026 United Valuta
+
+Licensed under the Apache License, Version 2.0 (LICENSE-APACHE) or the MIT License (LICENSE-MIT), at your option.
+SPDX-License-Identifier: Apache-2.0 OR MIT
+
+Zero runtime dependencies: only the Node.js standard library (node:crypto, node:fs, node:test).
+No machine-learning model weights and no biometric data are included.
