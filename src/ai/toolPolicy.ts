@@ -73,7 +73,7 @@ export function markTainted(s: SessionState, source: string): void {
 function validateArgs(spec: ToolSpec, args: Record<string, unknown>, s: SessionState): string | null {
   for (const k of Object.keys(args)) if (!Object.hasOwn(spec.args, k)) return `unknown_arg:${k}`; // hasOwn: `in` accepts "constructor" etc.
   for (const [k, a] of Object.entries(spec.args)) {
-    const v = args[k];
+    const v = Object.hasOwn(args, k) ? args[k] : undefined;
     if (v === undefined) {
       if (a.required) return `missing_arg:${k}`;
       continue;
@@ -101,7 +101,7 @@ function validateArgs(spec: ToolSpec, args: Record<string, unknown>, s: SessionS
         }
         if (u.protocol !== "https:") return `url_scheme:${k}`;
         if (u.username || u.password) return `url_credentials:${k}`;
-        if (!(spec.allowedHosts ?? []).includes(u.hostname.toLowerCase())) return `host_not_allowed:${k}`;
+        if (!(spec.allowedHosts ?? []).includes(u.host.toLowerCase())) return `host_not_allowed:${k}`;
         break;
       }
     }
@@ -142,6 +142,9 @@ export class ToolGate {
     const sideEffect = SIDE_EFFECT.has(spec.capability);
     if (sideEffect && s.sideEffects >= agent.maxSideEffectsPerSession) return { decision: "DENY", reason: "side_effect_budget" };
     if (typeof args !== "object" || args === null || Array.isArray(args)) return { decision: "DENY", reason: "args_not_object" };
+    // Inherited values are invisible to the checks and the digest, but not to the tool that reads them.
+    const proto = Object.getPrototypeOf(args);
+    if (proto !== null && proto !== Object.prototype) return { decision: "DENY", reason: "args_not_plain_object" };
     const bad = validateArgs(spec, args, s);
     if (bad) return { decision: "DENY", reason: bad };
     let argsDigest: string;

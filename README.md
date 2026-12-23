@@ -11,7 +11,9 @@ runtime dependencies. This is the open part of the AI defences United Valuta use
 | Area | Modules | What it does |
 |---|---|---|
 | Prompt-injection defence | `src/ai/promptAssembly.ts`, `untrustedText.ts`, `hiddenContent.ts` | Untrusted text (web pages, documents, mail, tool output) is only ever placed in a fenced data slot with an unguessable boundary, never in the instruction channel; hidden channels (CSS-hidden text, invisible Unicode) are removed and reported |
-| Tool safety for AI agents | `src/ai/toolPolicy.ts`, `mcpGuard.ts` | Deny-by-default tool allow-lists, taint tracking, per-session budgets, human approval bound to the exact call; MCP tool descriptors are pinned and re-checked (rug-pull detection) |
+| Tool safety for AI agents | `src/ai/toolPolicy.ts`, `mcpGuard.ts` | Deny-by-default tool allow-lists, taint tracking, per-session budgets, human approval bound to the exact call; MCP tool descriptors and server-level text (instructions, prompts, resource lists) are pinned and re-checked (rug-pull detection) |
+| Separation of plan and data | `src/ai/ruleOfTwo.ts` | The plan is fixed before untrusted data is read; untrusted data can fill data arguments but cannot choose the tool, the recipient or another control argument without the user's confirmation |
+| Capped outbound links | `src/ai/outbound.ts` | Limits how much data a URL can carry out of a session that has read untrusted content: per URL, and per session when you pass a budget |
 | Output safety and audit | `src/ai/outputFilter.ts`, `auditLog.ts` | Secret redaction and exfiltration markup removal; a hash-chained, tamper-evident audit log |
 | Agent identity | `src/agents/*` | Agent identity and delegation (RFC 8693 style), signed agent requests, mandates, DPoP-bound tokens; agents cannot hold money, key or admin capabilities |
 | Crawler policy | `src/abuse/crawlerPolicy.ts` | Separates verified search/AI crawlers from impersonators and keeps action paths closed to bots |
@@ -25,14 +27,16 @@ The public build ships a small baseline pattern set (`src/ai/patterns.ts`); the 
 and do not depend on patterns.
 
 ## What the measurements say (read before relying on it)
-- **LAB benchmark:** 66/66 cases of our own red-team corpus are defended (`npm run benchmark`). This is a LAB result on
+- **LAB benchmark:** 81/81 cases of our own red-team corpus are defended (`npm run benchmark`). This is a LAB result on
   cases we wrote ourselves, not a field result.
 - **Pattern detection catches only part of real attacks.** We measured our pattern layer on public research
   benchmarks (AgentDojo, InjecAgent, BIPIA). It flagged only a minority of the injection cases, from about half on one
   set down to none on another, with no false alarms. Pattern matching is therefore a weak signal, not the defence.
 - **The structural defence is the core:** untrusted data only in the data slot, taint tracking, tool allow-lists,
-  per-session budgets and approvals bound to the exact call. These do not depend on recognising the attack text.
-- **On the roadmap:** a plan fixed before untrusted data is read, and capped outbound links.
+  a plan fixed before untrusted data is read, per-session budgets, approvals bound to the exact call, and capped
+  outbound links. These do not depend on recognising the attack text.
+- **What stays possible:** these modules only work where your application calls them. A capped link can still carry a
+  small amount of data. You choose the caps; measure your own ordinary links first.
 - Not "AI-proof" and not unbreakable: new attack techniques can and will bypass parts of this. Report them (below).
 
 ## Use

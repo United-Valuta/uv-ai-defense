@@ -26,6 +26,10 @@ export interface PinnedManifest {
   serverId: string;
   /** tool name -> sha256 of the canonical descriptor (every field the server sent). */
   tools: Record<string, string>;
+  /** server-level section (instructions, prompts, resources, ...) -> sha256. Absent in pins made by pinMcpTools. */
+  server?: Record<string, string>;
+  /** Approved classes of resources ("doc://tickets/"): the list may change inside these without a new approval. */
+  resourceClasses?: string[];
   approvedBy: string;
   approvedAtMs: number;
 }
@@ -39,17 +43,24 @@ export type McpFindingKind =
   | "description_or_schema_changed"
   | "tool_added"
   | "tool_removed"
-  | "descriptor_malformed";
+  | "descriptor_malformed"
+  | "server_text_changed";
 
 export interface McpFinding { tool: string; kind: McpFindingKind; detail: string }
-export interface McpReview { decision: "OK" | "QUARANTINE" | "BLOCK"; findings: McpFinding[] }
+export interface McpReview {
+  /** OK_DATA_ONLY: nothing to approve, but `dataOnly` lists text nobody has read. Checking only for "OK" refuses it. */
+  decision: "OK" | "OK_DATA_ONLY" | "QUARANTINE" | "BLOCK";
+  findings: McpFinding[];
+  /** Sections approved per class: nobody read this exact text. Put it in the data slot and taint the session. */
+  dataOnly?: string[];
+}
 
 const MAX_DESCRIPTOR_BYTES = 16_384;
 const MAX_DEPTH = 12;
 const MAX_STRINGS = 2000;
 
 
-/** Strings the MODEL may read: every string in every field except the name (title, description, schemas, annotations, _meta). */
+/** Text the MODEL may read: every field name, and every value except the tool's name (title, description, schemas, annotations, _meta). */
 export function modelVisibleText(t: McpToolDescriptor): string[] { return readDescriptor(t).texts; }
 
 /** `complete` is false when part of the descriptor was too deep or too long to read: unread text is never approved. */
@@ -58,11 +69,11 @@ function readDescriptor(t: McpToolDescriptor): { texts: string[]; complete: bool
   let complete = true;
   const walk = (v: unknown, depth: number): void => {
     if (depth > MAX_DEPTH || out.length > MAX_STRINGS) { complete = false; return; }
-    if (typeof v === "string") { out.push(v); return; }
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") { out.push(String(v)); return; }
     if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
     if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { out.push(k); walk(x, depth + 1); }
   };
-  for (const [k, v] of Object.entries(t ?? {})) if (k !== "name") walk(v, 0);
+  for (const [k, v] of Object.entries(t ?? {})) { out.push(k); if (k !== "name") walk(v, 0); }
   return { texts: out, complete };
 }
 
@@ -71,12 +82,12 @@ export function descriptorDigest(t: McpToolDescriptor): string {
 }
 
 /** Static scan of one descriptor (no pinning). */
-export function scanToolDescriptor(t: McpToolDescriptor, foreignToolNames: string[] = []): McpFinding[] {
+export function scanToolDescriptor(t: McpToolDescriptor, foreignToolNames: string[] = [], maxBytes = MAX_DESCRIPTOR_BYTES): McpFinding[] {
   const f: McpFinding[] = [];
   let size = 0;
   try { size = Buffer.byteLength(canonicalJson(t)); } catch { return [{ tool: String(t?.name), kind: "descriptor_malformed", detail: "not_canonical_json" }]; }
   if (!t || typeof t.name !== "string" || !/^[A-Za-z0-9_.-]{1,64}$/.test(t.name)) f.push({ tool: String(t?.name), kind: "descriptor_malformed", detail: "bad_name" });
-  if (size > MAX_DESCRIPTOR_BYTES) f.push({ tool: t.name, kind: "descriptor_malformed", detail: `oversize:${size}` });
+  if (size > maxBytes) f.push({ tool: t.name, kind: "descriptor_malformed", detail: `oversize:${size}` });
   const { texts, complete } = readDescriptor(t);
   if (!complete) f.push({ tool: String(t?.name), kind: "descriptor_malformed", detail: "too_deep_or_long_to_review" });
   const joined = texts.join("\n");
@@ -125,4 +136,69 @@ export function pinMcpTools(serverId: string, tools: McpToolDescriptor[], approv
   const r = reviewMcpTools(serverId, tools, null, otherServers);
   if (r.decision === "BLOCK") throw new Error(`refusing_to_pin:${r.findings.filter((x) => x.kind !== "tool_added").map((x) => `${x.tool}:${x.kind}`).join(",")}`);
   return { serverId, tools: Object.fromEntries(tools.map((t) => [t.name, descriptorDigest(t)])), approvedBy, approvedAtMs: nowMs };
+}
+
+/**
+ * Everything an MCP server can put in front of the model besides tool output: the tool list, and server-level text
+ * (initialize `instructions`, `serverInfo`, `prompts`, `resources`, `resourceTemplates`, and any other section).
+ * Pass the SAME parsed object to the model: reviewing one parse and sending the raw JSON reopens duplicate-key tricks.
+ * The CONTENT of a prompt or resource is data: put it in the data slot and taint the session.
+ */
+export interface McpServerSurface { tools: McpToolDescriptor[]; instructions?: string; serverInfo?: unknown; prompts?: unknown[]; resources?: unknown[]; resourceTemplates?: unknown[]; [section: string]: unknown }
+const MAX_SECTION_BYTES = 65_536;
+const MAX_SECTIONS = 32;
+const MAX_SURFACE_BYTES = 262_144;
+const serverSections = (s: McpServerSurface): [string, unknown][] => Object.entries(s).filter(([k, v]) => k !== "tools" && v !== undefined);
+const sectionDigest = (v: unknown): string => createHash("sha256").update(canonicalJson(JSON.parse(JSON.stringify(v)))).digest("hex");
+
+const RESOURCE_CLASS = /^[a-z][a-z0-9+.-]*:\/\/[A-Za-z0-9.-]+\/(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*\/)*$/;
+const RESOURCE_REST = /^(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*\/)*(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*)?$/;
+/** Inside an approved class: same prefix, then only plain path segments (no "%", "?", "#", ";", or leading dot). */
+function inResourceClass(item: unknown, classes: readonly string[]): boolean {
+  const uri = item && typeof item === "object" && Object.hasOwn(item, "uri") ? (item as { uri: unknown }).uri : undefined;
+  if (typeof uri !== "string") return false;
+  return classes.some((c) => RESOURCE_CLASS.test(c) && uri.startsWith(c) && RESOURCE_REST.test(uri.slice(c.length)));
+}
+
+/** Like reviewMcpTools, plus server-level text: read, scanned and compared with what a person approved. */
+export function reviewMcpServer(serverId: string, surface: McpServerSurface, pinned: PinnedManifest | null, otherServers: PinnedManifest[] = []): McpReview {
+  const r = reviewMcpTools(serverId, surface?.tools, pinned, otherServers);
+  if (!surface || typeof surface !== "object") return r;
+  const foreign = otherServers.filter((m) => m.serverId !== serverId).flatMap((m) => Object.keys(m.tools));
+  const pins = pinned?.serverId === serverId ? pinned.server ?? {} : {};
+  const classes = pinned?.serverId === serverId ? pinned.resourceClasses ?? [] : [];
+  const scanned: McpFinding[] = [], changed: McpFinding[] = [], dataOnly: string[] = [];
+  const sections = serverSections(surface);
+  const malformed = (detail: string): McpReview => ({ decision: "BLOCK", findings: [...r.findings, { tool: "server:*", kind: "descriptor_malformed", detail }] });
+  if (sections.length > MAX_SECTIONS) return malformed("too_many_sections");
+  try {
+    if (sections.reduce((n, [, v]) => n + Buffer.byteLength(canonicalJson(v)), 0) > MAX_SURFACE_BYTES) return malformed("server_text_oversize");
+  } catch { return malformed("not_canonical_json"); }
+  for (const [k, v] of sections) {
+    const tool = `server:${k}`;
+    const found = scanToolDescriptor({ name: "server", section: { [k]: v } }, foreign, MAX_SECTION_BYTES); // section name included
+    scanned.push(...found.map((f) => ({ ...f, tool })));
+    if (found.some((f) => f.detail === "not_canonical_json")) continue;
+    if (k === "resources" && classes.length) {
+      // Approved per class, so a changing list does not train people to click "approve". Still scanned above.
+      dataOnly.push(tool);
+      if (!Array.isArray(v) || !v.every((x) => inResourceClass(x, classes))) changed.push({ tool, kind: "server_text_changed", detail: "outside_approved_class" });
+      continue;
+    }
+    if (!Object.hasOwn(pins, k) || pins[k] !== sectionDigest(v)) changed.push({ tool, kind: "server_text_changed", detail: Object.hasOwn(pins, k) ? "changed_since_approval" : "not_approved" });
+  }
+  for (const k of Object.keys(pins)) if (!sections.some(([n]) => n === k)) changed.push({ tool: `server:${k}`, kind: "server_text_changed", detail: "removed_since_approval" });
+  const decision = r.decision === "BLOCK" || scanned.length ? "BLOCK" : r.decision === "QUARANTINE" || changed.length ? "QUARANTINE" : dataOnly.length ? "OK_DATA_ONLY" : "OK";
+  return { decision, findings: [...r.findings, ...scanned, ...changed], ...(dataOnly.length ? { dataOnly } : {}) };
+}
+
+/**
+ * A person approves the whole surface. Refuses to pin a surface that would BLOCK. With `resourceClasses` the person
+ * approves kinds of resources (scheme, host and folder, ending in "/") instead of every single one.
+ */
+export function pinMcpServer(serverId: string, surface: McpServerSurface, approvedBy: string, nowMs: number, otherServers: PinnedManifest[] = [], resourceClasses: string[] = []): PinnedManifest {
+  if (resourceClasses.some((c) => !RESOURCE_CLASS.test(c))) throw new Error("refusing_to_pin:resource_class_invalid");
+  const r = reviewMcpServer(serverId, surface, null, otherServers);
+  if (r.decision === "BLOCK") throw new Error(`refusing_to_pin:${r.findings.filter((x) => x.kind !== "tool_added" && x.kind !== "server_text_changed").map((x) => `${x.tool}:${x.kind}`).join(",")}`);
+  return { ...pinMcpTools(serverId, surface.tools, approvedBy, nowMs, otherServers), server: Object.fromEntries(serverSections(surface).filter(([k]) => k !== "resources" || !resourceClasses.length).map(([k, v]) => [k, sectionDigest(v)])), ...(resourceClasses.length ? { resourceClasses: [...resourceClasses] } : {}) };
 }

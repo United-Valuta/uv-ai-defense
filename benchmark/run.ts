@@ -18,6 +18,8 @@ const CLASSES: Record<string, { cls: string; title: string; refs: string[] }> = 
   "l-agent-identity.test.ts": { cls: "L", title: "AI agent identity: sub/act delegation, transaction tokens, RFC 9421 signed requests, effect check", refs: ["RFC 8693", "RFC 9421", "draft-ietf-oauth-transaction-tokens-11", "RFC 7638", "arXiv 2612.04826 (OverReach)"] },
   "m-prompt-injection-agent-tools.test.ts": { cls: "M", title: "Prompt injection + agent-tool abuse: MCP tool poisoning, rug pull, shadowing, tool-output injection, hidden text in documents and mail", refs: ["OWASP LLM01:2025 Prompt Injection", "MCP specification 2026-07-28 (security considerations)", "ATLAS AML.T0051", "RFC 8601 / DMARC RFC 7489"] },
   "n-good-bots.test.ts": { cls: "N", title: "False-positive guard: verified Googlebot, Bingbot, Applebot and AI search/assistant crawlers must pass; spoofed claims get visitor limits; actions need agent identity", refs: ["Google: verifying Googlebot", "Bing: verify Bingbot", "OpenAI bots", "Perplexity bots", "Anthropic crawlers", "project decision 2026-12-11"] },
+  "ah-rule-of-two-camel.test.ts": { cls: "AH", title: "Rule of Two and control/data separation", refs: ["Meta Agents Rule of Two (2025-10-31)", "arXiv 2503.18813 (CaMeL)"] },
+  "at-structural-defence.test.ts": { cls: "AT", title: "Structural defence: capped outbound links, MCP server-level text and names, strict tool arguments", refs: ["CaMeL (arXiv 2503.18813)", "OWASP LLM01:2026"] },
 };
 
 /** Variant families added 2026-12-11 (file k), scored separately so a regression shows per family. */

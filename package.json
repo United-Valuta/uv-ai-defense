@@ -1,12 +1,12 @@
 {
   "name": "@united-valuta/ai-defense",
-  "version": "0.1.1-preview.1",
+  "version": "0.1.2-preview.1",
   "description": "Open-core defences against AI-enabled attacks: prompt-injection fencing, agent tool safety, agent identity, crawler policy, red-team corpus. Zero runtime dependencies.",
   "type": "module",
   "license": "Apache-2.0 OR MIT",
   "engines": { "node": ">=22.18" },
   "exports": { ".": "./src/index.ts" },
-  "files": ["src", "README.md", "LICENSE-APACHE", "LICENSE-MIT", "NOTICE", "SECURITY.md", "STATUS.md"],
+  "files": ["src", "README.md", "LICENSE-APACHE", "LICENSE-MIT", "NOTICE", "SECURITY.md", "STATUS.md", "CHANGELOG.md"],
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "benchmark": "node benchmark/run.ts"
