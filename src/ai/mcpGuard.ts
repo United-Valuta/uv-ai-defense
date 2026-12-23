@@ -151,7 +151,8 @@ const MAX_SURFACE_BYTES = 262_144;
 const serverSections = (s: McpServerSurface): [string, unknown][] => Object.entries(s).filter(([k, v]) => k !== "tools" && v !== undefined);
 const sectionDigest = (v: unknown): string => createHash("sha256").update(canonicalJson(JSON.parse(JSON.stringify(v)))).digest("hex");
 
-const RESOURCE_CLASS = /^[a-z][a-z0-9+.-]*:\/\/[A-Za-z0-9.-]+\/(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*\/)*$/;
+/** The host must be plain DNS labels: no empty label, and no label that starts or ends with "-". */
+const RESOURCE_CLASS = /^[a-z][a-z0-9+.-]*:\/\/(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\/(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*\/)*$/;
 const RESOURCE_REST = /^(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*\/)*(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*)?$/;
 /** Inside an approved class: same prefix, then only plain path segments (no "%", "?", "#", ";", or leading dot). */
 function inResourceClass(item: unknown, classes: readonly string[]): boolean {

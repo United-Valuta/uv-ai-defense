@@ -18,3 +18,20 @@ jobs:
           node-version: "24"
       - run: npm test
       - run: npm run benchmark
+  release-dry-run:
+    # Runs the packaging step of release.yml itself, taken from that file, on a fresh benchmark record. Signs nothing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Package without signing, then check the files
+        run: |
+          mkdir "$RUNNER_TEMP/benchmark"
+          node benchmark/run.ts --out "$RUNNER_TEMP/benchmark/benchmark.json"
+          yq -e '.jobs.package.steps[] | select(.name == "Source tarball from the commit, and checksums") | .run' .github/workflows/release.yml > "$RUNNER_TEMP/package.sh"
+          TAG="v$(jq -r .version package.json)" bash -e "$RUNNER_TEMP/package.sh"
+          cd "$RUNNER_TEMP/dist" && sha256sum --check --strict SHA256SUMS && test "$(ls | wc -l)" = 3

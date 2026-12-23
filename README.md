@@ -11,7 +11,7 @@ runtime dependencies. This is the open part of the AI defences United Valuta use
 | Area | Modules | What it does |
 |---|---|---|
 | Prompt-injection defence | `src/ai/promptAssembly.ts`, `untrustedText.ts`, `hiddenContent.ts` | Untrusted text (web pages, documents, mail, tool output) is only ever placed in a fenced data slot with an unguessable boundary, never in the instruction channel; hidden channels (CSS-hidden text, invisible Unicode) are removed and reported |
-| Tool safety for AI agents | `src/ai/toolPolicy.ts`, `mcpGuard.ts` | Deny-by-default tool allow-lists, taint tracking, per-session budgets, human approval bound to the exact call; MCP tool descriptors and server-level text (instructions, prompts, resource lists) are pinned and re-checked (rug-pull detection) |
+| Tool safety for AI agents | `src/ai/toolPolicy.ts`, `mcpGuard.ts` | Deny-by-default tool allow-lists, taint tracking, per-session budgets, human approval bound to the exact call; MCP tool descriptors and server-level text (instructions, prompts, resource lists) are pinned and re-checked (rug-pull detection); resource lists can instead be approved per class, with the separate result `OK_DATA_ONLY` |
 | Separation of plan and data | `src/ai/ruleOfTwo.ts` | The plan is fixed before untrusted data is read; untrusted data can fill data arguments but cannot choose the tool, the recipient or another control argument without the user's confirmation |
 | Capped outbound links | `src/ai/outbound.ts` | Limits how much data a URL can carry out of a session that has read untrusted content: per URL, and per session when you pass a budget |
 | Output safety and audit | `src/ai/outputFilter.ts`, `auditLog.ts` | Secret redaction and exfiltration markup removal; a hash-chained, tamper-evident audit log |
@@ -49,8 +49,8 @@ npm run benchmark    # writes benchmark/results/latest.json
 ## Security
 Report vulnerabilities privately: see [SECURITY.md](SECURITY.md), mail security@unitedvaluta.com, or follow the
 coordinated disclosure policy at https://unitedvaluta.com/security/disclosure (machine-readable contact:
-https://unitedvaluta.com/.well-known/security.txt). Signed releases are planned: see
-[RELEASE_SIGNING.md](RELEASE_SIGNING.md).
+https://unitedvaluta.com/.well-known/security.txt). Release files are signed from v0.1.2-preview.1
+on. How to check them: [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
 ## Licence
 Apache-2.0 OR MIT, at your option. See [LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT) and [NOTICE](NOTICE).

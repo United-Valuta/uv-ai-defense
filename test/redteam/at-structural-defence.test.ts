@@ -68,7 +68,8 @@ test("AT mcp-server: resources approved per class may change inside it, as data 
   assert.equal(reviewMcpServer("srv", surface(), pin).decision, "OK");
   assert.deepEqual(review("doc://tickets/2026/7").dataOnly, ["server:resources"]);
   for (const uri of ["doc://keys/1", "doc://ticketsx/1", "doc://tickets/../keys/1", "doc://tickets/%2e%2e/keys", "doc://tickets/..\\keys", "doc://tickets/..;/keys", "doc://tickets/%252e%252e/keys", "doc://tickets/.../keys", "doc://tickets/.hidden", "doc://tickets/x?next=other://host/", "doc://tickets/x#y", "doc://tickets//x", "doc://tickets/a b", 7]) assert.equal(review(uri).decision, "QUARANTINE", String(uri));
-  for (const c of ["doc://", "file:///", "doc://tickets", "doc://tickets/../", "doc://tickets/.a/", "*"]) assert.throws(() => pinMcpServer("srv", surface(), "owner", 1, [], [c]), /resource_class_invalid/, c);
+  for (const c of ["doc://", "file:///", "doc://tickets", "doc://tickets/../", "doc://tickets/.a/", "doc://../", "doc://./", "doc://-/", "doc://-a/", "doc://a-/", "doc://a..b/", "doc://.a/", "doc://a./", `doc://${"a".repeat(64)}/`, "*"]) assert.throws(() => pinMcpServer("srv", surface(), "owner", 1, [], [c]), /resource_class_invalid/, c);
+  for (const c of ["doc://a/", "doc://my-files.example.org/", `doc://${"a".repeat(63)}/x/`]) assert.ok(pinMcpServer("srv", surface(), "owner", 1, [], [c]), c);
 });
 
 test("AT tool-args: value hidden in the prototype, or an allowed host on another port -> DENY", () => {
