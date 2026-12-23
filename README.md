@@ -25,14 +25,14 @@ The public build ships a small baseline pattern set (`src/ai/patterns.ts`); the 
 and do not depend on patterns.
 
 ## What the measurements say (read before relying on it)
-- **LAB benchmark:** 63/63 cases of our own red-team corpus are defended (`npm run benchmark`). This is a LAB result on
+- **LAB benchmark:** 66/66 cases of our own red-team corpus are defended (`npm run benchmark`). This is a LAB result on
   cases we wrote ourselves, not a field result.
 - **Pattern detection catches only part of real attacks.** We measured our pattern layer on public research
   benchmarks (AgentDojo, InjecAgent, BIPIA). It flagged only a minority of the injection cases, from about half on one
   set down to none on another, with no false alarms. Pattern matching is therefore a weak signal, not the defence.
 - **The structural defence is the core:** untrusted data only in the data slot, taint tracking, tool allow-lists,
-  a plan fixed before untrusted data is read, approvals bound to the exact call, and capped outbound links. These do
-  not depend on recognising the attack text.
+  per-session budgets and approvals bound to the exact call. These do not depend on recognising the attack text.
+- **On the roadmap:** a plan fixed before untrusted data is read, and capped outbound links.
 - Not "AI-proof" and not unbreakable: new attack techniques can and will bypass parts of this. Report them (below).
 
 ## Use
@@ -45,7 +45,7 @@ npm run benchmark    # writes benchmark/results/latest.json
 ## Security
 Report vulnerabilities privately: see [SECURITY.md](SECURITY.md), mail security@unitedvaluta.com, or follow the
 coordinated disclosure policy at https://unitedvaluta.com/security/disclosure (machine-readable contact:
-https://unitedvaluta.com/.well-known/security.txt). Releases are signed: see
+https://unitedvaluta.com/.well-known/security.txt). Signed releases are planned: see
 [RELEASE_SIGNING.md](RELEASE_SIGNING.md).
 
 ## Licence

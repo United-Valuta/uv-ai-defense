@@ -71,7 +71,7 @@ export function markTainted(s: SessionState, source: string): void {
 }
 
 function validateArgs(spec: ToolSpec, args: Record<string, unknown>, s: SessionState): string | null {
-  for (const k of Object.keys(args)) if (!(k in spec.args)) return `unknown_arg:${k}`;
+  for (const k of Object.keys(args)) if (!Object.hasOwn(spec.args, k)) return `unknown_arg:${k}`; // hasOwn: `in` accepts "constructor" etc.
   for (const [k, a] of Object.entries(spec.args)) {
     const v = args[k];
     if (v === undefined) {
